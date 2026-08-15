@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptForge - AI Prompt Engineering Platform</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f3ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    },
+                    keyframes: {
+                        pulseGlow: {
+                            '0%, 100%': { opacity: 0.4, transform: 'scale(1)' },
+                            '50%': { opacity: 0.8, transform: 'scale(1.05)' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-8px)' }
+                        }
+                    },
+                    animation: {
+                        'pulse-glow': 'pulseGlow 6s infinite ease-in-out',
+                        'float': 'float 4s infinite ease-in-out',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        
+        /* Custom scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .gradient-border {
+            position: relative;
+            border-radius: 1rem;
+            background: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
+            padding: 1px;
+        }
+
+        .gradient-border-inner {
+            background: #ffffff;
+            border-radius: calc(1rem - 1px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+    <header class="sticky top-0 z-50 bg-white/85 backdrop-blur-md border-b border-slate-200/80 transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logo -->
+                <div class="flex items-center gap-3 cursor-pointer group" onclick="switchTab('home')">
+                    <div class="w-11 h-11 bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 rounded-xl flex items-center justify-center text-white shadow-md shadow-indigo-200 group-hover:scale-105 transition-transform duration-300">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-2xl tracking-tight text-slate-900">
+                            Prompt<span class="text-indigo-600">Forge</span>
+                        </span>
+                        <span class="block text-[10px] font-bold tracking-widest text-indigo-500 uppercase -mt-1">Studio Edition</span>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation -->
+                <nav class="hidden md:flex items-center gap-1 bg-slate-100/70 p-1.5 rounded-2xl border border-slate-200/60">
+                    <button id="nav-home" onclick="switchTab('home')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        <i data-lucide="home" class="w-4 h-4"></i> Home
+                    </button>
+                    <button id="nav-builder" onclick="switchTab('builder')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i> Prompt Builder
+                    </button>
+                    <button id="nav-library" onclick="switchTab('library')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        <i data-lucide="library" class="w-4 h-4"></i> Library
+                    </button>
+                    <button id="nav-categories" onclick="switchTab('categories')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        <i data-lucide="grid" class="w-4 h-4"></i> Categories
+                    </button>
+                    <button id="nav-saved" onclick="switchTab('saved')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        <i data-lucide="bookmark" class="w-4 h-4"></i> Saved
+                        <span id="saved-badge" class="ml-0.5 px-2 py-0.5 text-xs font-bold rounded-full bg-indigo-100 text-indigo-700 hidden">0</span>
+                    </button>
+                    <button id="nav-about" onclick="switchTab('about')" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        <i data-lucide="info" class="w-4 h-4"></i> About
+                    </button>
+                </nav>
+
+                <!-- Action CTA -->
+                <div class="hidden lg:flex items-center gap-3">
+                    <button onclick="switchTab('builder')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-200 hover:shadow-indigo-300 transition-all transform hover:-translate-y-0.5 active:translate-y-0">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Forge New
+                    </button>
+                </div>
+
+                <!-- Mobile menu toggle -->
+                <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="md:hidden p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Drawer Menu -->
+        <div id="mobile-menu" class="hidden md:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-6 space-y-2">
+            <button onclick="switchTab('home')" class="mobile-nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-xl font-medium text-slate-700 hover:bg-slate-50">
+                <i data-lucide="home" class="w-5 h-5 text-indigo-600"></i> Home
+            </button>
+            <button onclick="switchTab('builder')" class="mobile-nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-xl font-medium text-slate-700 hover:bg-slate-50">
+                <i data-lucide="wand-2" class="w-5 h-5 text-indigo-600"></i> Prompt Builder
+            </button>
+            <button onclick="switchTab('library')" class="mobile-nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-xl font-medium text-slate-700 hover:bg-slate-50">
+                <i data-lucide="library" class="w-5 h-5 text-indigo-600"></i> Prompt Library
+            </button>
+            <button onclick="switchTab('categories')" class="mobile-nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-xl font-medium text-slate-700 hover:bg-slate-50">
+                <i data-lucide="grid" class="w-5 h-5 text-indigo-600"></i> Categories
+            </button>
+            <button onclick="switchTab('saved')" class="mobile-nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-xl font-medium text-slate-700 hover:bg-slate-50">
+                <i data-lucide="bookmark" class="w-5 h-5 text-indigo-600"></i> Saved Prompts
+            </button>
+            <button onclick="switchTab('about')" class="mobile-nav-btn flex items-center gap-3 w-full px-4 py-3 rounded-xl font-medium text-slate-700 hover:bg-slate-50">
+                <i data-lucide="info" class="w-5 h-5 text-indigo-600"></i> About PromptForge
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ================= HOME VIEW ================= -->
+        <section id="view-home" class="view-section space-y-20">
+            <!-- Hero Section -->
+            <div class="relative rounded-3xl overflow-hidden py-16 md:py-24 px-6 md:px-12 text-center bg-gradient-to-b from-indigo-900 via-slate-900 to-slate-950 text-white shadow-2xl border border-slate-800">
+                <!-- Background decorative glow -->
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl animate-pulse-glow pointer-events-none"></div>
+                <div class="absolute top-0 right-0 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="relative z-10 max-w-4xl mx-auto space-y-8">
+                    <!-- Badge -->
+                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-400/20 text-indigo-300 text-sm font-semibold backdrop-blur-md">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400"></i>
+                        <span>The Smarter Way to Interact with AI</span>
+                    </div>
+
+                    <!-- Heading -->
+                    <h1 class="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-tight">
+                        Don’t search for the perfect prompt. <br class="hidden sm:inline" />
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-pink-300">
+                            Build one.
+                        </span>
+                    </h1>
+
+                    <!-- Subtitle -->
+                    <p class="text-lg sm:text-2xl text-slate-300 font-normal max-w-2xl mx-auto leading-relaxed">
+                        Turn your rough idea into a clear, purposeful prompt. Stop guessing and start getting precise, high-quality AI outputs every time.
+                    </p>
+
+                    <!-- CTAs -->
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+                        <button onclick="switchTab('builder')" class="w-full sm:w-auto px-8 py-4 rounded-2xl font-bold text-lg bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white shadow-xl shadow-indigo-500/25 transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-3">
+                            <i data-lucide="wand-2" class="w-5 h-5"></i>
+                            Build My Prompt
+                        </button>
+                        <button onclick="switchTab('library')" class="w-full sm:w-auto px-8 py-4 rounded-2xl font-bold text-lg bg-slate-800/80 hover:bg-slate-800 text-slate-100 border border-slate-700/80 shadow-lg transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-3 backdrop-blur-md">
+                            <i data-lucide="compass" class="w-5 h-5 text-indigo-400"></i>
+                            Explore Prompt Library
+                        </button>
+                    </div>
+
+                    <!-- Feature Badges -->
+                    <div class="pt-8 grid grid-cols-2 sm:grid-cols-4 gap-4 text-slate-400 text-xs font-semibold uppercase tracking-wider">
+                        <div class="flex items-center justify-center gap-2 bg-slate-800/40 py-2.5 px-3 rounded-xl border border-slate-800">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> Context Optimization
+                        </div>
+                        <div class="flex items-center justify-center gap-2 bg-slate-800/40 py-2.5 px-3 rounded-xl border border-slate-800">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> Multi-Model Rules
+                        </div>
+                        <div class="flex items-center justify-center gap-2 bg-slate-800/40 py-2.5 px-3 rounded-xl border border-slate-800">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> Variable Fillers
+                        </div>
+                        <div class="flex items-center justify-center gap-2 bg-slate-800/40 py-2.5 px-3 rounded-xl border border-slate-800">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> Local Storage Saved
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-8">
+                <div class="text-center max-w-2xl mx-auto">
+                    <h2 class="text-3xl font-extrabold text-slate-900">See the Difference</h2>
+                    <p class="text-slate-600 mt-2">Vague prompts lead to generic answers. Forged prompts deliver structured excellence.</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8">
+                    <!-- Bad Prompt -->
+                    <div class="bg-red-50/50 border border-red-200/80 rounded-3xl p-6 sm:p-8 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="px-3 py-1 bg-red-100 text-red-700 text-xs font-bold uppercase tracking-wider rounded-full flex items-center gap-1.5">
+                                <i data-lucide="x-circle" class="w-4 h-4"></i> Rough Idea
+                            </span>
+                            <span class="text-xs text-red-500 font-medium">Result: Vague & Fluffy</span>
+                        </div>
+                        <div class="font-mono text-sm bg-white/80 p-4 rounded-xl border border-red-100 text-slate-700">
+                            "Write me a study guide for my computer science midterm tomorrow."
+                        </div>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            ⚠️ Issues: No topic specified, missing timeline, doesn't state learning style or question formats.
+                        </p>
+                    </div>
+
+                    <!-- Forged Prompt -->
+                    <div class="bg-indigo-50/50 border border-indigo-200/80 rounded-3xl p-6 sm:p-8 space-y-4 shadow-lg shadow-indigo-100">
+                        <div class="flex items-center justify-between">
+                            <span class="px-3 py-1 bg-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-wider rounded-full flex items-center gap-1.5">
+                                <i data-lucide="check-circle" class="w-4 h-4"></i> Forged Prompt
+                            </span>
+                            <span class="text-xs text-indigo-600 font-bold">Result: High Precision Output</span>
+                        </div>
+                        <div class="font-mono text-sm bg-white p-4 rounded-xl border border-indigo-200 text-slate-800 space-y-2">
+                            <p class="font-semibold text-indigo-900">[Role]</p>
+                            <p class="text-xs text-slate-600">Act as a Computer Science Professor specializing in Data Structures.</p>
+                            <p class="font-semibold text-indigo-900">[Task]</p>
+                            <p class="text-xs text-slate-600">Create a 3-part active recall study sheet covering Binary Search Trees and Big-O Time Complexity.</p>
+                        </div>
+                        <p class="text-xs text-indigo-700 font-medium leading-relaxed">
+                            ✨ Benefits: Defines role, clear deliverables, specific topics, testable recall structure.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categories Quick Grid -->
+            <div class="space-y-8">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                    <div>
+                        <h2 class="text-3xl font-extrabold text-slate-900">Explore by Category</h2>
+                        <p class="text-slate-600 mt-1">Tailored prompt frameworks built for your specific workflow.</p>
+                    </div>
+                    <button onclick="switchTab('categories')" class="text-indigo-600 hover:text-indigo-700 font-bold text-sm inline-flex items-center gap-1">
+                        View All Categories <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4" id="home-categories-grid">
+                    <!-- Dynamic rendering via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PROMPT BUILDER VIEW ================= -->
+        <section id="view-builder" class="view-section hidden space-y-8">
+            <div class="border-b border-slate-200 pb-6">
+                <div class="flex items-center gap-3 text-indigo-600 text-sm font-bold uppercase tracking-wider mb-2">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Generator Engine
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900">Prompt Builder</h1>
+                <p class="text-slate-600 mt-1">Fill out the key components below to construct a refined, structured prompt.</p>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-8">
+                <!-- Form Area (7 Cols) -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
+                        <!-- Step 1: Goal -->
+                        <div>
+                            <label class="block text-sm font-bold text-slate-900 mb-2 flex items-center justify-between">
+                                <span>1. What do you want to accomplish? <span class="text-indigo-600">*</span></span>
+                                <span class="text-xs text-slate-400 font-normal">Primary Goal</span>
+                            </label>
+                            <textarea id="builder-goal" rows="3" class="w-full p-4 text-sm border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all placeholder:text-slate-400" placeholder="e.g., Write a persuasive sales pitch email for our new SaaS feature targeting marketing managers..."></textarea>
+                        </div>
+
+                        <!-- Step 2: Context -->
+                        <div>
+                            <label class="block text-sm font-bold text-slate-900 mb-2 flex items-center justify-between">
+                                <span>2. Background Context & Persona</span>
+                                <span class="text-xs text-slate-400 font-normal">Optional details</span>
+                            </label>
+                            <textarea id="builder-context" rows="3" class="w-full p-4 text-sm border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all placeholder:text-slate-400" placeholder="e.g., I am a Senior Product Lead. The target audience is decision-makers at mid-size companies who suffer from slow reporting tools..."></textarea>
+                        </div>
+
+                        <!-- Step 3: Options (Tone, Model, Output Format) -->
+                        <div class="grid sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Tone of Voice</label>
+                                <select id="builder-tone" class="w-full p-3 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white font-medium text-slate-800">
+                                    <option value="Professional & Authoritative">Professional</option>
+                                    <option value="Casual & Friendly">Casual & Friendly</option>
+                                    <option value="Persuasive & High-Converting">Persuasive</option>
+                                    <option value="Academic & Rigorous">Academic</option>
+                                    <option value="Direct & Concise">Direct / Concise</option>
+                                    <option value="Witty & Creative">Witty / Creative</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Target AI Model</label>
+                                <select id="builder-model" class="w-full p-3 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white font-medium text-slate-800">
+                                    <option value="ChatGPT (GPT-4o)">ChatGPT (GPT-4)</option>
+                                    <option value="Claude 3.5 Sonnet">Claude 3.5 Sonnet</option>
+                                    <option value="Google Gemini">Google Gemini</option>
+                                    <option value="General LLM System Prompt">General LLM</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Output Format</label>
+                                <select id="builder-format" class="w-full p-3 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white font-medium text-slate-800">
+                                    <option value="Structured Markdown with headings">Markdown</option>
+                                    <option value="Bullet points list">Bullet Points</option>
+                                    <option value="Step-by-step actionable guide">Step-by-Step</option>
+                                    <option value="Clean JSON format">JSON</option>
+                                    <option value="Executive Summary Table">Table Format</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Constraints & Instructions -->
+                        <div>
+                            <label class="block text-sm font-bold text-slate-900 mb-2">Negative Constraints & Rules</label>
+                            <input id="builder-constraints" type="text" class="w-full p-3.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none placeholder:text-slate-400" placeholder="e.g., Avoid jargon, keep under 250 words, do not sound overly salesy..." />
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="pt-4 flex flex-col sm:flex-row gap-3">
+                            <button onclick="generateCustomPrompt()" class="flex-1 py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-xl shadow-indigo-200 transition-all flex items-center justify-center gap-2">
+                                <i data-lucide="wand-2" class="w-5 h-5"></i> Forge Prompt
+                            </button>
+                            <button onclick="resetBuilderForm()" class="py-4 px-6 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-all flex items-center justify-center gap-2">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Box (5 Cols) -->
+                <div class="lg:col-span-5">
+                    <div class="sticky top-28 bg-slate-900 text-slate-100 rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl space-y-6">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span class="font-bold text-sm tracking-wide text-slate-200">Forged Output</span>
+                            </div>
+                            <span id="builder-tag" class="text-xs font-mono bg-indigo-900/80 text-indigo-300 px-2.5 py-1 rounded-md border border-indigo-700/50">Ready</span>
+                        </div>
+
+                        <!-- Generated Content Display -->
+                        <div class="relative min-h-[300px]">
+                            <div id="builder-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 text-slate-500 space-y-3">
+                                <div class="w-12 h-12 rounded-2xl bg-slate-800/80 flex items-center justify-center text-slate-400 border border-slate-700">
+                                    <i data-lucide="sparkles" class="w-6 h-6"></i>
+                                </div>
+                                <p class="text-sm">Your generated structured prompt will appear here ready to copy or save.</p>
+                            </div>
+
+                            <pre id="builder-output" class="hidden font-mono text-xs sm:text-sm text-indigo-100 leading-relaxed whitespace-pre-wrap break-words max-h-[450px] overflow-y-auto p-2"></pre>
+                        </div>
+
+                        <!-- Actions for Generated Prompt -->
+                        <div id="builder-actions" class="hidden pt-4 border-t border-slate-800 flex flex-wrap gap-2">
+                            <button onclick="copyGeneratedPrompt()" class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all">
+                                <i data-lucide="copy" class="w-4 h-4"></i> Copy Prompt
+                            </button>
+                            <button onclick="saveGeneratedPrompt()" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-slate-700 transition-all">
+                                <i data-lucide="bookmark" class="w-4 h-4"></i> Save
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PROMPT LIBRARY VIEW ================= -->
+        <section id="view-library" class="view-section hidden space-y-8">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 border-b border-slate-200 pb-6">
+                <div>
+                    <div class="flex items-center gap-3 text-purple-600 text-sm font-bold uppercase tracking-wider mb-2">
+                        <i data-lucide="library" class="w-4 h-4"></i> Tested & Proven Templates
+                    </div>
+                    <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900">Prompt Library</h1>
+                    <p class="text-slate-600 mt-1">Discover battle-tested prompts ready to copy or customize.</p>
+                </div>
+
+                <!-- Search Input -->
+                <div class="relative w-full md:w-80">
+                    <i data-lucide="search" class="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input id="library-search" type="text" oninput="filterLibrary()" placeholder="Search prompts or tags..." class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none shadow-sm transition-all" />
+                </div>
+            </div>
+
+            <!-- Filter Categories Pills -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none" id="library-filter-pills">
+                <!-- Dynamic Pills generated via JS -->
+            </div>
+
+            <!-- Prompts Grid -->
+            <div id="library-prompts-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Dynamic Cards rendered via JS -->
+            </div>
+        </section>
+
+        <!-- ================= CATEGORIES VIEW ================= -->
+        <section id="view-categories" class="view-section hidden space-y-8">
+            <div class="text-center max-w-2xl mx-auto space-y-3">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-bold uppercase tracking-wider">
+                    <i data-lucide="grid" class="w-3.5 h-3.5"></i> Workflow Hub
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900">Prompt Categories</h1>
+                <p class="text-slate-600">Select a category to explore curated prompt structures built for specific use cases.</p>
+            </div>
+
+            <div id="categories-full-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Dynamic categories cards -->
+            </div>
+        </section>
+
+        <!-- ================= SAVED PROMPTS VIEW ================= -->
+        <section id="view-saved" class="view-section hidden space-y-8">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 pb-6">
+                <div>
+                    <div class="flex items-center gap-3 text-amber-600 text-sm font-bold uppercase tracking-wider mb-2">
+                        <i data-lucide="bookmark" class="w-4 h-4"></i> Personal Vault
+                    </div>
+                    <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900">Saved Prompts</h1>
+                    <p class="text-slate-600 mt-1">Access your saved prompts anytime stored right in your browser.</p>
+                </div>
+                <button onclick="openCustomPromptModal()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-md transition-all flex items-center gap-2">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Add Custom Prompt
+                </button>
+            </div>
+
+            <div id="saved-prompts-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Dynamic saved cards -->
+            </div>
+        </section>
+
+        <!-- ================= ABOUT VIEW ================= -->
+        <section id="view-about" class="view-section hidden space-y-12">
+            <div class="max-w-4xl mx-auto bg-white rounded-3xl p-8 sm:p-12 border border-slate-200/80 shadow-sm space-y-10">
+                <!-- Header -->
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6 border-b border-slate-100 pb-8">
+                    <div class="w-20 h-20 bg-indigo-600 text-white rounded-3xl flex items-center justify-center shadow-lg shadow-indigo-200 flex-shrink-0">
+                        <i data-lucide="sparkles" class="w-10 h-10"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-extrabold text-slate-900">About PromptForge</h1>
+                        <p class="text-slate-500 font-medium text-base mt-1">Bridging human intent and AI capability.</p>
+                    </div>
+                </div>
+
+                <!-- Mission Text -->
+                <div class="space-y-6 text-slate-600 leading-relaxed text-base">
+                    <h2 class="text-xl font-bold text-slate-900">Why PromptForge?</h2>
+                    <p>
+                        As artificial intelligence models become increasingly sophisticated, the main bottleneck is no longer the AI model itself—it’s how clearly we communicate our requirements. Generative AI tools operate on context, roles, constraints, and instructions.
+                    </p>
+                    <p>
+                        <strong>PromptForge</strong> is built to eliminate trial-and-error. Instead of receiving generic answers, our builder structures your request using proven prompt architecture patterns:
+                    </p>
+
+                    <div class="grid sm:grid-cols-2 gap-4 py-4">
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                            <h3 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="user-check" class="w-4 h-4 text-indigo-600"></i> Role Definition</h3>
+                            <p class="text-xs text-slate-500">Assigns explicit expertise and domain perspective to the AI.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                            <h3 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="target" class="w-4 h-4 text-indigo-600"></i> Task Specificity</h3>
+                            <p class="text-xs text-slate-500">Defines exact actionable deliverables without vagueness.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                            <h3 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i> Context & Audience</h3>
+                            <p class="text-xs text-slate-500">Provides background details so the response fits your exact situation.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
+                            <h3 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="file-check" class="w-4 h-4 text-indigo-600"></i> Formatting Rules</h3>
+                            <p class="text-xs text-slate-500">Enforces Markdown, JSON, bullet points, or step-by-step layouts.</p>
+                        </div>
+                    </div>
+
+                    <div class="p-6 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl border border-indigo-100 space-y-2">
+                        <h3 class="font-bold text-indigo-950 flex items-center gap-2">
+                            <i data-lucide="code" class="w-5 h-5 text-indigo-600"></i> Developer & API Ready Architecture
+                        </h3>
+                        <p class="text-xs text-indigo-900 leading-normal">
+                            This application is designed as a standalone frontend with state management ready to connect directly to OpenAI, Anthropic, or custom LLM backend API endpoints.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Variable Filler Modal -->
+    <div id="modal-variable-fill" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-5 h-5 text-indigo-600"></i>
+                    <h3 class="font-extrabold text-lg text-slate-900">Customize Placeholders</h3>
+                </div>
+                <button onclick="closeVariableModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-500">Fill in the values below to automatically replace bracketed variables in this template:</p>
+
+            <div id="modal-variable-inputs" class="space-y-4 max-h-[300px] overflow-y-auto pr-1">
+                <!-- JS dynamically renders inputs for [Placeholders] -->
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 flex gap-3">
+                <button onclick="copyCustomizedPromptFromModal()" class="flex-1 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-md">
+                    <i data-lucide="copy" class="w-4 h-4"></i> Copy Completed Prompt
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 pointer-events-none flex flex-col gap-2"></div>
+
+    <footer class="bg-white border-t border-slate-200 mt-auto py-8">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-3">
+            <div class="flex items-center justify-center gap-2">
+                <div class="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center text-white">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                </div>
+                <span class="font-extrabold text-slate-900 tracking-tight">PromptForge</span>
+            </div>
+            <p class="text-xs text-slate-500">© 2026 PromptForge Studio. Empowering clear human-AI interactions.</p>
+        </div>
+    </footer>
+
+    <script>
+        const CATEGORIES = [
+            { id: 'students', name: 'Students', icon: 'graduation-cap', color: 'bg-blue-100 text-blue-700 border-blue-200', desc: 'Study schedules, exam review & research breakdowns' },
+            { id: 'business', name: 'Business', icon: 'briefcase', color: 'bg-purple-100 text-purple-700 border-purple-200', desc: 'Outreach, meeting summaries & executive reports' },
+            { id: 'content', name: 'Content', icon: 'pen-tool', color: 'bg-emerald-100 text-emerald-700 border-emerald-200', desc: 'Blogs, video scripts & newsletter outlines' },
+            { id: 'marketing', name: 'Marketing', icon: 'trending-up', color: 'bg-orange-100 text-orange-700 border-orange-200', desc: 'Social copy, campaign plans & landing page text' },
+            { id: 'coding', name: 'Coding', icon: 'code', color: 'bg-slate-100 text-slate-800 border-slate-300', desc: 'Code refactoring, bug fixes & unit tests' },
+            { id: 'writing', name: 'Writing', icon: 'book-open', color: 'bg-pink-100 text-pink-700 border-pink-200', desc: 'Creative fiction, worldbuilding & editing' },
+        ];
+
+        const SAMPLE_PROMPTS = [
+            {
+                id: 'p1',
+                title: 'Comprehensive Study Plan Generator',
+                category: 'students',
+                prompt: 'Act as an expert Academic Coach. Create a detailed [Number]-week study plan for [Subject]. Break down topics into daily 45-minute sessions, incorporating active recall, spaced repetition intervals, and sample self-quiz questions.',
+                tags: ['Study', 'Planning', 'Academic'],
+                model: 'GPT-4'
+            },
+            {
+                id: 'p2',
+                title: 'Argumentative Essay Outline',
+                category: 'students',
+                prompt: 'Create a structured outline for an argumentative essay on [Topic]. Include a persuasive thesis statement, 3 key claims with supporting evidence types, a counterargument section with rebuttal points, and a strong conclusion.',
+                tags: ['Writing', 'Essay', 'Structure'],
+                model: 'Claude 3.5'
+            },
+            {
+                id: 'p3',
+                title: 'Executive Meeting Summary & Action Matrix',
+                category: 'business',
+                prompt: 'Summarize the following meeting notes: [Paste Meeting Notes]. Provide: 1) Executive 3-sentence summary, 2) Key decisions made, 3) Action items formatted as a table with columns: Task, Owner, Deadline.',
+                tags: ['Productivity', 'Meetings', 'Summary'],
+                model: 'GPT-4'
+            },
+            {
+                id: 'p4',
+                title: 'High-Converting Cold Outreach Email',
+                category: 'business',
+                prompt: 'Write a 120-word cold outreach email to [Target Persona] introducing [Product/Service]. Focus on solving [Specific Pain Point]. Include a low-friction call-to-action inviting a 10-minute intro chat.',
+                tags: ['Sales', 'Email', 'Outreach'],
+                model: 'GPT-4'
+            },
+            {
+                id: 'p5',
+                title: 'SEO Blog Post Outline & Headlines',
+                category: 'content',
+                prompt: 'Generate 5 click-worthy headline options and a comprehensive article outline targeting the primary keyword [Keyword]. Ensure the outline includes H2 and H3 subheadings matching search intent.',
+                tags: ['SEO', 'Blogging', 'Content'],
+                model: 'Claude 3.5'
+            },
+            {
+                id: 'p6',
+                title: '2-Week Social Media Content Calendar',
+                category: 'marketing',
+                prompt: 'Build a 14-day social media content calendar for a [Industry] brand on [Platform]. For each day specify: Post Format (Carousel/Reel/Text), Hook line, Caption outline, and Call to Action.',
+                tags: ['Social Media', 'Marketing', 'Planning'],
+                model: 'GPT-4'
+            },
+            {
+                id: 'p7',
+                title: 'Code Refactoring & Optimization Review',
+                category: 'coding',
+                prompt: 'Review the following [Programming Language] code snippet: [Paste Code]. Identify performance bottlenecks, potential edge-case bugs, and rewrite it adhering to clean code standards with inline comments.',
+                tags: ['Refactoring', 'Clean Code', 'Debugging'],
+                model: 'Claude 3.5'
+            },
+            {
+                id: 'p8',
+                title: 'Unit Test Suite Generator',
+                category: 'coding',
+                prompt: 'Generate a complete unit test suite for the following [Language/Framework] function: [Paste Function]. Cover standard inputs, boundary values, null cases, and error exceptions.',
+                tags: ['Testing', 'Unit Tests', 'QA'],
+                model: 'GPT-4'
+            },
+            {
+                id: 'p9',
+                title: 'Creative Fiction Character Builder',
+                category: 'writing',
+                prompt: 'Design a deep character profile for a protagonist in a [Genre] story set in [Setting]. Include: Secret motivation, core flaw, unique speaking pattern, and an unexpected conflict starter.',
+                tags: ['Fiction', 'Character', 'Worldbuilding'],
+                model: 'General LLM'
+            }
+        ];
+
+        // Active State Variables
+        let activeTab = 'home';
+        let activeCategoryFilter = 'all';
+        let currentPromptToFill = null;
+        let savedPromptIds = JSON.parse(localStorage.getItem('promptForge_saved') || '["p1", "p4"]');
+
+        function switchTab(tabId) {
+            activeTab = tabId;
+            
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            
+            // Show selected view
+            const target = document.getElementById(`view-${tabId}`);
+            if (target) target.classList.remove('hidden');
+
+            // Update Nav styles
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm', 'border', 'border-slate-200');
+                btn.classList.add('text-slate-600');
+            });
+
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm', 'border', 'border-slate-200');
+                activeBtn.classList.remove('text-slate-600');
+            }
+
+            // Mobile menu hide
+            document.getElementById('mobile-menu').classList.add('hidden');
+
+            // View specific render hooks
+            if (tabId === 'library') renderLibrary();
+            if (tabId === 'categories') renderFullCategories();
+            if (tabId === 'saved') renderSavedPrompts();
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function generateCustomPrompt() {
+            const goal = document.getElementById('builder-goal').value.trim();
+            const context = document.getElementById('builder-context').value.trim();
+            const tone = document.getElementById('builder-tone').value;
+            const model = document.getElementById('builder-model').value;
+            const format = document.getElementById('builder-format').value;
+            const constraints = document.getElementById('builder-constraints').value.trim();
+
+            if (!goal) {
+                showToast('Please specify what you want to accomplish!', 'error');
+                return;
+            }
+
+            let promptText = `[Role]\nAct as an elite expert specialized in this task tailored for ${model}.\n\n`;
+            promptText += `[Primary Goal & Task]\n${goal}\n\n`;
+
+            if (context) {
+                promptText += `[Background Context & Target Audience]\n${context}\n\n`;
+            }
+
+            promptText += `[Tone & Communication Style]\nAdopt a tone that is strictly ${tone}.\n\n`;
+            promptText += `[Output Format Requirements]\nProvide the response in ${format}.\n\n`;
+
+            if (constraints) {
+                promptText += `[Negative Constraints & Rules]\n- ${constraints}\n- Do not include meta-commentary or introduction fluff. Proceed directly to the deliverable.`;
+            } else {
+                promptText += `[Execution Rule]\nProvide clean, highly detailed, actionable output directly.`;
+            }
+
+            // Update UI
+            document.getElementById('builder-placeholder').classList.add('hidden');
+            const outputEl = document.getElementById('builder-output');
+            outputEl.classList.remove('hidden');
+            outputEl.textContent = promptText;
+
+            document.getElementById('builder-actions').classList.remove('hidden');
+            document.getElementById('builder-tag').textContent = 'Forged';
+
+            showToast('Prompt forged successfully!', 'success');
+        }
+
+        function resetBuilderForm() {
+            document.getElementById('builder-goal').value = '';
+            document.getElementById('builder-context').value = '';
+            document.getElementById('builder-constraints').value = '';
+            document.getElementById('builder-placeholder').classList.remove('hidden');
+            document.getElementById('builder-output').classList.add('hidden');
+            document.getElementById('builder-actions').classList.add('hidden');
+            document.getElementById('builder-tag').textContent = 'Ready';
+        }
+
+        function copyGeneratedPrompt() {
+            const text = document.getElementById('builder-output').textContent;
+            navigator.clipboard.writeText(text);
+            showToast('Copied forged prompt to clipboard!', 'success');
+        }
+
+        function saveGeneratedPrompt() {
+            const text = document.getElementById('builder-output').textContent;
+            const goal = document.getElementById('builder-goal').value.trim() || 'Custom Forged Prompt';
+            
+            const newPrompt = {
+                id: 'custom-' + Date.now(),
+                title: goal.substring(0, 35) + (goal.length > 35 ? '...' : ''),
+                category: 'business',
+                prompt: text,
+                tags: ['Custom', 'Forged'],
+                model: document.getElementById('builder-model').value
+            };
+
+            SAMPLE_PROMPTS.unshift(newPrompt);
+            savedPromptIds.push(newPrompt.id);
+            updateSavedLocalStorage();
+            showToast('Saved prompt to your personal collection!', 'success');
+        }
+
+        function renderLibrary() {
+            // Render category filter pills
+            const pillsContainer = document.getElementById('library-filter-pills');
+            pillsContainer.innerHTML = `
+                <button onclick="setLibraryCategory('all')" class="px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeCategoryFilter === 'all' ? 'bg-indigo-600 text-white shadow-md' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                    All Prompts
+                </button>
+            ` + CATEGORIES.map(cat => `
+                <button onclick="setLibraryCategory('${cat.id}')" class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${activeCategoryFilter === cat.id ? 'bg-indigo-600 text-white shadow-md' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                    ${cat.name}
+                </button>
+            `).join('');
+
+            filterLibrary();
+        }
+
+        function setLibraryCategory(catId) {
+            activeCategoryFilter = catId;
+            renderLibrary();
+        }
+
+        function filterLibrary() {
+            const query = document.getElementById('library-search').value.toLowerCase();
+            const grid = document.getElementById('library-prompts-grid');
+
+            const filtered = SAMPLE_PROMPTS.filter(p => {
+                const matchesCat = activeCategoryFilter === 'all' || p.category === activeCategoryFilter;
+                const matchesSearch = p.title.toLowerCase().includes(query) || 
+                                      p.prompt.toLowerCase().includes(query) ||
+                                      p.tags.some(t => t.toLowerCase().includes(query));
+                return matchesCat && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-16 text-center text-slate-400 space-y-3">
+                        <i data-lucide="search-x" class="w-12 h-12 mx-auto stroke-1"></i>
+                        <p class="text-base font-medium">No prompt templates found matching your search.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => {
+                const catObj = CATEGORIES.find(c => c.id === p.category) || CATEGORIES[0];
+                const isSaved = savedPromptIds.includes(p.id);
+
+                return `
+                    <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4 group">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full border ${catObj.color}">
+                                    ${catObj.name}
+                                </span>
+                                <button onclick="toggleSavePrompt('${p.id}')" class="text-slate-300 hover:text-amber-500 transition-colors p-1">
+                                    <i data-lucide="bookmark" class="w-5 h-5 ${isSaved ? 'fill-amber-400 text-amber-500' : ''}"></i>
+                                </button>
+                            </div>
+
+                            <h3 class="font-bold text-slate-900 text-lg group-hover:text-indigo-600 transition-colors">${p.title}</h3>
+
+                            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 font-mono text-xs text-slate-700 leading-relaxed line-clamp-4">
+                                ${highlightVariables(p.prompt)}
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100 space-y-3">
+                            <div class="flex items-center justify-between text-xs text-slate-400">
+                                <span class="font-semibold text-slate-500">Target: ${p.model}</span>
+                                <div class="flex gap-1">
+                                    ${p.tags.map(t => `<span class="bg-slate-100 px-2 py-0.5 rounded text-[10px] font-medium text-slate-600">#${t}</span>`).join('')}
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <button onclick="copyPromptDirect('${p.id}')" class="flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                                </button>
+                                <button onclick="openVariableFillModal('${p.id}')" class="py-2.5 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl flex items-center justify-center gap-1 transition-all" title="Customize Variables">
+                                    <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Customize
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function highlightVariables(text) {
+            return text.replace(/\[(.*?)\]/g, '<span class="bg-indigo-100 text-indigo-800 px-1 rounded font-bold">[$1]</span>');
+        }
+
+        function toggleSavePrompt(promptId) {
+            if (savedPromptIds.includes(promptId)) {
+                savedPromptIds = savedPromptIds.filter(id => id !== promptId);
+                showToast('Removed from saved prompts', 'info');
+            } else {
+                savedPromptIds.push(promptId);
+                showToast('Saved to your collection!', 'success');
+            }
+            updateSavedLocalStorage();
+            if (activeTab === 'library') renderLibrary();
+            if (activeTab === 'saved') renderSavedPrompts();
+        }
+
+        function updateSavedLocalStorage() {
+            localStorage.setItem('promptForge_saved', JSON.stringify(savedPromptIds));
+            const badge = document.getElementById('saved-badge');
+            if (savedPromptIds.length > 0) {
+                badge.textContent = savedPromptIds.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function renderSavedPrompts() {
+            const grid = document.getElementById('saved-prompts-grid');
+            const savedItems = SAMPLE_PROMPTS.filter(p => savedPromptIds.includes(p.id));
+
+            if (savedItems.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-20 text-center bg-white rounded-3xl border border-dashed border-slate-300 p-8 space-y-4">
+                        <div class="w-16 h-16 bg-amber-50 text-amber-500 rounded-2xl flex items-center justify-center mx-auto">
+                            <i data-lucide="bookmark" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800">No saved prompts yet</h3>
+                        <p class="text-slate-500 text-sm max-w-md mx-auto">Browse the library or build custom prompts and click the bookmark icon to keep them here for quick access.</p>
+                        <button onclick="switchTab('library')" class="px-6 py-3 bg-indigo-600 text-white font-bold text-sm rounded-xl inline-flex items-center gap-2">
+                            Explore Library
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = savedItems.map(p => `
+                <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4 flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">${p.category}</span>
+                            <button onclick="toggleSavePrompt('${p.id}')" class="text-amber-500 p-1">
+                                <i data-lucide="bookmark-x" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-base">${p.title}</h3>
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 font-mono text-xs text-slate-700 leading-relaxed max-h-32 overflow-y-auto">
+                            ${p.prompt}
+                        </div>
+                    </div>
+                    <button onclick="copyPromptDirect('${p.id}')" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2">
+                        <i data-lucide="copy" class="w-4 h-4"></i> Copy Prompt
+                    </button>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        function openVariableFillModal(promptId) {
+            const item = SAMPLE_PROMPTS.find(p => p.id === promptId);
+            if (!item) return;
+
+            currentPromptToFill = item;
+            const matches = item.prompt.match(/\[(.*?)\]/g) || [];
+            const uniqueVars = [...new Set(matches.map(m => m.replace('[', '').replace(']', '')))];
+
+            const container = document.getElementById('modal-variable-inputs');
+
+            if (uniqueVars.length === 0) {
+                copyPromptDirect(promptId);
+                return;
+            }
+
+            container.innerHTML = uniqueVars.map((v, idx) => `
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">${v}</label>
+                    <input type="text" data-var="${v}" class="var-input-field w-full p-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Enter value for ${v}..." />
+                </div>
+            `).join('');
+
+            document.getElementById('modal-variable-fill').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeVariableModal() {
+            document.getElementById('modal-variable-fill').classList.add('hidden');
+        }
+
+        function copyCustomizedPromptFromModal() {
+            if (!currentPromptToFill) return;
+
+            let filledText = currentPromptToFill.prompt;
+            const inputs = document.querySelectorAll('.var-input-field');
+
+            inputs.forEach(input => {
+                const varName = input.getAttribute('data-var');
+                const val = input.value.trim() || `[${varName}]`;
+                filledText = filledText.replaceAll(`[${varName}]`, val);
+            });
+
+            navigator.clipboard.writeText(filledText);
+            closeVariableModal();
+            showToast('Copied customized prompt to clipboard!', 'success');
+        }
+
+        function copyPromptDirect(promptId) {
+            const item = SAMPLE_PROMPTS.find(p => p.id === promptId);
+            if (item) {
+                navigator.clipboard.writeText(item.prompt);
+                showToast('Copied prompt to clipboard!', 'success');
+            }
+        }
+
+        function renderFullCategories() {
+            const container = document.getElementById('categories-full-grid');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const count = SAMPLE_PROMPTS.filter(p => p.category === cat.id).length;
+                return `
+                    <div onclick="setCategoryAndNavigate('${cat.id}')" class="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-sm hover:shadow-xl transition-all cursor-pointer group space-y-4">
+                        <div class="w-14 h-14 rounded-2xl ${cat.color} flex items-center justify-center text-indigo-600 group-hover:scale-110 transition-transform">
+                            <i data-lucide="${cat.icon}" class="w-7 h-7"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">${cat.name}</h3>
+                            <p class="text-slate-500 text-xs mt-1 leading-relaxed">${cat.desc}</p>
+                        </div>
+                        <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-indigo-600">
+                            <span>${count} Templates</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4 transform group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function renderHomeCategories() {
+            const container = document.getElementById('home-categories-grid');
+            container.innerHTML = CATEGORIES.map(cat => `
+                <div onclick="setCategoryAndNavigate('${cat.id}')" class="bg-white p-5 rounded-2xl border border-slate-200/80 text-center hover:shadow-md transition-all cursor-pointer space-y-2 group">
+                    <div class="w-10 h-10 rounded-xl ${cat.color} flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                        <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+                    </div>
+                    <span class="block text-xs font-bold text-slate-800">${cat.name}</span>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function setCategoryAndNavigate(catId) {
+            activeCategoryFilter = catId;
+            switchTab('library');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const bgClass = type === 'success' ? 'bg-slate-900 text-white' : 'bg-slate-800 text-white';
+            const icon = type === 'success' ? 'check-circle' : 'info';
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-xs font-bold ${bgClass} transition-all transform translate-y-4 opacity-0 border border-slate-700`;
+            toast.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 text-emerald-400"></i> ${message}`;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        window.onload = function() {
+            lucide.createIcons();
+            updateSavedLocalStorage();
+            renderHomeCategories();
+        };
+    </script>
+</body>
+</html>
